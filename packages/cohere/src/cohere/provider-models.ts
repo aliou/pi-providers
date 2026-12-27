@@ -1,9 +1,9 @@
-import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
+import type { CohereModelConfig } from "./models";
 
 export function mergeCohereModels(
-  remoteModels: ProviderModelConfig[],
-  fallbackModels: ProviderModelConfig[],
-): ProviderModelConfig[] {
+  remoteModels: CohereModelConfig[],
+  fallbackModels: CohereModelConfig[],
+): CohereModelConfig[] {
   const byId = new Map(remoteModels.map((model) => [model.id, model]));
 
   for (const fallback of fallbackModels) {

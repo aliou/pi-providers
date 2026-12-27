@@ -1,4 +1,7 @@
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
+
+export type ChatModelConfig = Extract<ProviderModelConfig, { type?: "chat" }>;
+
 import type { EdgeeApiModel, EdgeeClient } from "./client";
 
 const DEFAULT_CONTEXT_WINDOW = 128000;
@@ -46,7 +49,7 @@ function formatModelName(id: string, ownedBy: string): string {
   return `${provider} ${modelPart}`;
 }
 
-function defaultModelConfig(model: EdgeeApiModel): ProviderModelConfig {
+function defaultModelConfig(model: EdgeeApiModel): ChatModelConfig {
   return {
     id: model.id,
     name: formatModelName(model.id, model.owned_by),
@@ -56,13 +59,13 @@ function defaultModelConfig(model: EdgeeApiModel): ProviderModelConfig {
     contextWindow: DEFAULT_CONTEXT_WINDOW,
     maxTokens: DEFAULT_MAX_TOKENS,
     compat: DEFAULT_COMPAT,
-  } satisfies ProviderModelConfig;
+  } satisfies ChatModelConfig;
 }
 
 function edgeeModelConfig(
   model: EdgeeApiModel,
   lookup?: BuiltInModelLookup,
-): ProviderModelConfig {
+): ChatModelConfig {
   const base = defaultModelConfig(model);
   if (!lookup) return base;
 
@@ -79,7 +82,7 @@ function edgeeModelConfig(
     cost: builtIn.cost,
     contextWindow: builtIn.contextWindow,
     maxTokens: builtIn.maxTokens,
-  } satisfies ProviderModelConfig;
+  } satisfies ChatModelConfig;
 }
 
 function splitId(id: string): [string, string] {
@@ -98,7 +101,7 @@ function splitId(id: string): [string, string] {
 export function buildEdgeeModels(
   models: EdgeeApiModel[],
   lookup?: BuiltInModelLookup,
-): ProviderModelConfig[] {
+): ChatModelConfig[] {
   return models.map((model) => edgeeModelConfig(model, lookup));
 }
 
@@ -112,7 +115,7 @@ export async function fetchEdgeeModels(
   client: EdgeeClient,
   signal?: AbortSignal,
   lookup?: BuiltInModelLookup,
-): Promise<ProviderModelConfig[]> {
+): Promise<ChatModelConfig[]> {
   const models = await client.models(signal);
   return buildEdgeeModels(models, lookup);
 }

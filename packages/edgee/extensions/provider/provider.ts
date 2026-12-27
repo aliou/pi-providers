@@ -1,14 +1,17 @@
 import type {
   Api,
-  Context,
   Model,
   ModelsStoreEntry,
   Provider,
   ProviderStreamOptions,
   SimpleStreamOptions,
+  TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { stream, streamSimple } from "@earendil-works/pi-ai/compat";
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
+
+type ProviderChatModelConfig = Extract<ProviderModelConfig, { type?: "chat" }>;
+
 import type { BuiltInModelLookup, EdgeeClient } from "../../src";
 import {
   EDGEE_API_KEY_ENV,
@@ -27,13 +30,13 @@ export interface EdgeeProviderDeps {
     client: EdgeeClient,
     signal?: AbortSignal,
     lookup?: BuiltInModelLookup,
-  ) => Promise<ProviderModelConfig[]>;
+  ) => Promise<ProviderChatModelConfig[]>;
   createLookup: (
-    cachedModels: ProviderModelConfig[],
+    cachedModels: ProviderChatModelConfig[],
   ) => BuiltInModelLookup | undefined;
   baseStreamSimple?: (
     model: Model<Api>,
-    context: Context,
+    context: TranscriptContext,
     options: SimpleStreamOptions,
   ) => ReturnType<typeof streamSimple>;
 }
@@ -47,7 +50,7 @@ function isFreshStoreEntry(
   return Date.now() - entry.checkedAt < MODEL_STORE_TTL_MS;
 }
 
-function toProviderModel(config: ProviderModelConfig): Model<Api> {
+function toProviderModel(config: ProviderChatModelConfig): Model<Api> {
   return {
     ...config,
     id: config.id,
@@ -126,7 +129,10 @@ export function createEdgeeProvider(deps: EdgeeProviderDeps): Provider {
               ? (context.credential.key ?? "")
               : "";
           const client = deps.createClient(apiKey);
-          const cached = [...(context.stored?.models ?? [])];
+          const cached = [
+            ...((context.stored?.models ??
+              []) as unknown as ProviderChatModelConfig[]),
+          ];
           const models = await deps.fetchModels(
             client,
             context.signal,
@@ -155,7 +161,7 @@ export function createEdgeeProvider(deps: EdgeeProviderDeps): Provider {
         fetched ??
         (context.stored && context.stored.models.length > 0
           ? context.stored.models.map((model) =>
-              toProviderModel(model as ProviderModelConfig),
+              toProviderModel(model as unknown as ProviderChatModelConfig),
             )
           : undefined);
       if (!next) return;

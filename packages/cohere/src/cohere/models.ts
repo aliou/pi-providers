@@ -1,5 +1,7 @@
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 
+export type CohereModelConfig = Extract<ProviderModelConfig, { type?: "chat" }>;
+
 export const COHERE_API_KEY_ENV = "COHERE_API_KEY";
 
 export interface CohereApiModel {
@@ -19,7 +21,7 @@ const DEFAULT_COMPAT = {
 // Models without pricing in models.dev keep a zero cost fallback.
 export const MODEL_OVERRIDES: Record<
   string,
-  Partial<Pick<ProviderModelConfig, "cost" | "maxTokens">>
+  Partial<Pick<CohereModelConfig, "cost" | "maxTokens">>
 > = {
   "command-a-plus-05-2026": {
     cost: { input: 2.5, output: 10, cacheRead: 0, cacheWrite: 0 },
@@ -65,9 +67,9 @@ export const MODEL_OVERRIDES: Record<
 
 function cohereModelConfig(
   model: Pick<CohereApiModel, "name" | "context_length" | "features">,
-): ProviderModelConfig {
+): CohereModelConfig {
   const features = new Set(model.features ?? []);
-  const input: ProviderModelConfig["input"] = features.has("vision")
+  const input: CohereModelConfig["input"] = features.has("vision")
     ? ["text", "image"]
     : ["text"];
   const override = MODEL_OVERRIDES[model.name];
@@ -98,10 +100,10 @@ function cohereModelConfig(
     contextWindow: model.context_length ?? 128000,
     maxTokens: override?.maxTokens ?? DEFAULT_MAX_TOKENS,
     compat: DEFAULT_COMPAT,
-  } satisfies ProviderModelConfig;
+  } satisfies CohereModelConfig;
 }
 
-export const FALLBACK_COHERE_MODELS: ProviderModelConfig[] = [
+export const FALLBACK_COHERE_MODELS: CohereModelConfig[] = [
   cohereModelConfig({
     name: "command-a-plus-05-2026",
     context_length: 436000,
@@ -153,7 +155,7 @@ export function isChatModel(model: CohereApiModel): boolean {
 
 export function buildCohereModels(
   models: CohereApiModel[],
-): ProviderModelConfig[] {
+): CohereModelConfig[] {
   const built = models.filter(isChatModel).map(cohereModelConfig);
   return built.length > 0 ? built : FALLBACK_COHERE_MODELS;
 }
@@ -161,7 +163,7 @@ export function buildCohereModels(
 export async function fetchCohereModels(
   apiKey: string,
   signal?: AbortSignal,
-): Promise<ProviderModelConfig[]> {
+): Promise<CohereModelConfig[]> {
   const response = await fetch("https://api.cohere.com/v1/models", {
     headers: {
       accept: "application/json",

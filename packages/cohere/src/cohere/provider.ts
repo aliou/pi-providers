@@ -5,8 +5,11 @@ import type {
   ProviderStreamOptions,
 } from "@earendil-works/pi-ai";
 import { stream, streamSimple } from "@earendil-works/pi-ai/compat";
-import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
-import { COHERE_API_KEY_ENV, FALLBACK_COHERE_MODELS } from "./models";
+import {
+  COHERE_API_KEY_ENV,
+  type CohereModelConfig,
+  FALLBACK_COHERE_MODELS,
+} from "./models";
 import {
   createCohereRefreshModels,
   type FetchCohereApiModels,
@@ -18,9 +21,7 @@ export const COHERE_API = "openai-completions";
 
 export type CohereProviderModel = Model<Api>;
 
-function toProviderModels(
-  models: ProviderModelConfig[],
-): CohereProviderModel[] {
+function toProviderModels(models: CohereModelConfig[]): CohereProviderModel[] {
   return models.map((model) => ({
     ...model,
     api: COHERE_API,

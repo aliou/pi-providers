@@ -4,6 +4,8 @@
 
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 
+type ChatModelConfig = Extract<ProviderModelConfig, { type?: "chat" }>;
+
 const POOLSIDE_THINKING_LEVEL_MAP = {
   minimal: null,
   low: null,
@@ -13,7 +15,7 @@ const POOLSIDE_THINKING_LEVEL_MAP = {
 } as const;
 
 /** Hardcoded model cache. Used on startup before live models are fetched. */
-export const POOLSIDE_MODELS_CACHE: ProviderModelConfig[] = [
+export const POOLSIDE_MODELS_CACHE: ChatModelConfig[] = [
   {
     id: "poolside/laguna-m.1",
     name: "Laguna M.1",
@@ -110,7 +112,7 @@ function parseInputModalities(modalities: string[]): ("text" | "image")[] {
 
 export function parseModelsResponse(
   response: PoolsideModelsResponse,
-): ProviderModelConfig[] {
+): ChatModelConfig[] {
   return response.data.map((model) => {
     // API returns $0 during free preview; keep as-is
     const pricing = model.pricing;
@@ -140,7 +142,7 @@ export function parseModelsResponse(
 }
 
 export type FetchModelsResult =
-  | { success: true; models: ProviderModelConfig[] }
+  | { success: true; models: ChatModelConfig[] }
   | { success: false; error: string };
 
 export async function fetchModels(

@@ -6,8 +6,7 @@
 // missing auth must fail soft rather than throw.
 
 import type { RefreshModelsContext } from "@earendil-works/pi-ai";
-import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
-import { FALLBACK_COHERE_MODELS } from "./models";
+import { type CohereModelConfig, FALLBACK_COHERE_MODELS } from "./models";
 import type { CohereProviderModel } from "./provider";
 import { mergeCohereModels } from "./provider-models";
 
@@ -16,7 +15,7 @@ export const MODEL_CACHE_TTL_MS = 4 * 60 * 60 * 1000;
 export type FetchCohereApiModels = (
   apiKey: string,
   signal?: AbortSignal,
-) => Promise<ProviderModelConfig[]>;
+) => Promise<CohereModelConfig[]>;
 
 const COHERE_API = "openai-completions";
 const COHERE_BASE_URL = "https://api.cohere.ai/compatibility/v1";
@@ -26,7 +25,7 @@ function isModelCacheFresh(checkedAt: number | undefined): boolean {
   return checkedAt !== undefined && Date.now() - checkedAt < MODEL_CACHE_TTL_MS;
 }
 
-function toStoredModels(models: ProviderModelConfig[]): CohereProviderModel[] {
+function toStoredModels(models: CohereModelConfig[]): CohereProviderModel[] {
   return models.map((model) => ({
     ...model,
     api: COHERE_API,
@@ -35,14 +34,14 @@ function toStoredModels(models: ProviderModelConfig[]): CohereProviderModel[] {
   }));
 }
 
-function fromStoredModels(models: readonly unknown[]): ProviderModelConfig[] {
+function fromStoredModels(models: readonly unknown[]): CohereModelConfig[] {
   return models.map((model) => {
     const {
       api: _api,
       baseUrl: _baseUrl,
       provider: _provider,
       ...providerModel
-    } = model as ProviderModelConfig & { provider?: string };
+    } = model as CohereModelConfig & { provider?: string };
     return providerModel;
   });
 }
@@ -54,14 +53,14 @@ export function createCohereRefreshModels(
 
   const fromStore = (
     context: RefreshModelsContext,
-  ): ProviderModelConfig[] | undefined =>
+  ): CohereModelConfig[] | undefined =>
     context.stored && context.stored.models.length > 0
       ? mergeCohereModels(fromStoredModels(context.stored.models), fallback)
       : undefined;
 
   return async (
     context: RefreshModelsContext,
-  ): Promise<ProviderModelConfig[]> => {
+  ): Promise<CohereModelConfig[]> => {
     context.signal.throwIfAborted();
     if (!context.allowNetwork) {
       return fromStore(context) ?? fallback;
