@@ -5,6 +5,9 @@ import type {
   RefreshModelsContext,
 } from "@earendil-works/pi-ai";
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
+
+type ChatModelConfig = Extract<ProviderModelConfig, { type?: "chat" }>;
+
 import { describe, expect, it, vi } from "vitest";
 import {
   EDGEE_API_KEY_ENV,
@@ -16,7 +19,7 @@ import {
 import type { EdgeeProviderDeps } from "./provider";
 import { createEdgeeProvider } from "./provider";
 
-const fetchedConfig: ProviderModelConfig = {
+const fetchedConfig: ChatModelConfig = {
   id: "openai/gpt-5.2",
   name: "OpenAI gpt-5.2",
   reasoning: false,
@@ -26,16 +29,13 @@ const fetchedConfig: ProviderModelConfig = {
   maxTokens: 8192,
 };
 
-const storedConfig: ProviderModelConfig = {
+const storedConfig: ChatModelConfig = {
   ...fetchedConfig,
   id: "anthropic/claude-opus-4.6",
   name: "Anthropic claude-opus-4.6",
 };
 
-function storedEntry(
-  models: ProviderModelConfig[],
-  ageMs = 0,
-): ModelsStoreEntry {
+function storedEntry(models: ChatModelConfig[], ageMs = 0): ModelsStoreEntry {
   return {
     models,
     checkedAt: Date.now() - ageMs,

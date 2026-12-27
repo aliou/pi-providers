@@ -4,16 +4,17 @@ import type {
   ProviderConfig,
   ProviderModelConfig,
 } from "@earendil-works/pi-coding-agent";
-
 import { fetchModels, POOLSIDE_MODELS_CACHE } from "./models";
 import { persistModels, readStoredModels } from "./refresh-store-compat";
+
+type ChatModelConfig = Extract<ProviderModelConfig, { type?: "chat" }>;
 
 const PROVIDER_ID = "poolside";
 const PROVIDER_NAME = "Poolside";
 const BASE_URL = "https://inference.poolside.ai/v1";
 const API_KEY_ENV = "POOLSIDE_API_KEY";
 
-function buildModelsPayload(models: ProviderModelConfig[]) {
+function buildModelsPayload(models: readonly ChatModelConfig[]) {
   return models.map((model) => ({
     ...model,
     compat: {
@@ -25,11 +26,13 @@ function buildModelsPayload(models: ProviderModelConfig[]) {
 }
 
 function createRefreshModels(
-  staticModels: ProviderModelConfig[],
+  staticModels: ChatModelConfig[],
 ): NonNullable<ProviderConfig["refreshModels"]> {
   return async (context) => {
     const stored = await readStoredModels(context);
-    const cachedModels = stored?.models as ProviderModelConfig[] | undefined;
+    const cachedModels = stored?.models as
+      | readonly ChatModelConfig[]
+      | undefined;
     const fallbackModels = cachedModels?.length
       ? buildModelsPayload(cachedModels)
       : buildModelsPayload(staticModels);

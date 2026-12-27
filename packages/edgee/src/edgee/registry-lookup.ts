@@ -1,8 +1,9 @@
+import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import type {
-  ModelRegistry,
-  ProviderModelConfig,
-} from "@earendil-works/pi-coding-agent";
-import type { BuiltInModel, BuiltInModelLookup } from "./models";
+  BuiltInModel,
+  BuiltInModelLookup,
+  ChatModelConfig,
+} from "./models";
 
 /**
  * Providers that Pi's registry may not know directly, but which are available
@@ -57,18 +58,7 @@ function modelToBuiltIn(model: {
   };
 }
 
-function cachedModelToBuiltIn(model: {
-  reasoning: boolean;
-  input: ("text" | "image")[];
-  cost: {
-    input: number;
-    output: number;
-    cacheRead: number;
-    cacheWrite: number;
-  };
-  contextWindow: number;
-  maxTokens: number;
-}): BuiltInModel {
+function cachedModelToBuiltIn(model: ChatModelConfig): BuiltInModel {
   return {
     reasoning: model.reasoning,
     input: model.input,
@@ -89,7 +79,7 @@ function cachedModelToBuiltIn(model: {
  */
 export function createEdgeeLookup(
   registry: ModelRegistry,
-  cachedModels: ProviderModelConfig[] = [],
+  cachedModels: ChatModelConfig[] = [],
 ): BuiltInModelLookup {
   const proxyModels = registry
     .getAll()
