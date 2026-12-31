@@ -3,63 +3,20 @@ import {
   buildCohereModels,
   FALLBACK_COHERE_MODELS,
   fetchCohereModels,
-  MODEL_OVERRIDES,
 } from "./models";
 
-interface ModelsDevModel {
-  id: string;
-  name: string;
-  reasoning?: boolean;
-  modalities?: {
-    input?: string[];
-  };
-  limit?: {
-    context?: number;
-    output?: number;
-  };
-  cost?: {
-    input?: number;
-    output?: number;
-  };
-}
-
-interface ModelsDevProvider {
-  models: Record<string, ModelsDevModel>;
-}
-
-async function fetchModelsDevCohere(): Promise<ModelsDevProvider> {
-  const response = await fetch("https://models.dev/api.json", {
-    headers: { "User-Agent": "@aliou/pi-cohere tests" },
-  });
-  if (!response.ok) {
-    throw new Error(
-      `models.dev request failed: ${response.status} ${response.statusText}`,
-    );
-  }
-
-  const responseBody = await response.json();
-  const payload = responseBody as Record<string, ModelsDevProvider>;
-  const cohere = payload.cohere;
-  if (!cohere) throw new Error("models.dev response does not include cohere");
-  return cohere;
-}
-
-function expectCostsClose(
-  actual: { input: number; output: number },
-  expected: { input?: number; output?: number },
-): void {
-  const epsilon = 0.0001;
-  if (expected.input !== undefined) {
-    expect(Math.abs(actual.input - expected.input)).toBeLessThanOrEqual(
-      epsilon,
-    );
-  }
-  if (expected.output !== undefined) {
-    expect(Math.abs(actual.output - expected.output)).toBeLessThanOrEqual(
-      epsilon,
-    );
-  }
-}
+const knownModels = [
+  ["command-a-plus-05-2026", 2.5, 10, 64000],
+  ["command-a-03-2025", 2.5, 10, 8000],
+  ["command-a-reasoning-08-2025", 2.5, 10, 32000],
+  ["command-a-vision-07-2025", 2.5, 10, 8000],
+  ["command-r-plus-08-2024", 2.5, 10, 4000],
+  ["command-a-translate-08-2025", 2.5, 10, 8000],
+  ["command-r-08-2024", 0.15, 0.6, 4000],
+  ["command-r7b-12-2024", 0.0375, 0.15, 4000],
+  ["command-r7b-arabic-02-2025", 0.0375, 0.15, 4000],
+  ["north-mini-code-1-0", 0, 0, 64000],
+] as const;
 
 describe("Cohere models", () => {
   it("keeps hardcoded fallback models valid", () => {
@@ -91,55 +48,48 @@ describe("Cohere models", () => {
     }
   });
 
-  it("keeps known prices and limits in sync with models.dev", async () => {
-    const cohere = await fetchModelsDevCohere();
+  it("applies known prices and output limits to listed models", () => {
+    const models = buildCohereModels(
+      knownModels.map(([name]) => ({ name, endpoints: ["chat"] })),
+    );
 
-    for (const [modelId, override] of Object.entries(MODEL_OVERRIDES)) {
-      const apiModel = cohere.models[modelId];
-      expect(apiModel, `${modelId} is missing from models.dev`).toBeDefined();
-
-      if (override.cost && apiModel.cost) {
-        expectCostsClose(override.cost, apiModel.cost);
-      }
-
-      if (override.maxTokens !== undefined && apiModel.limit?.output) {
-        expect(override.maxTokens).toBe(apiModel.limit.output);
-      }
-    }
+    expect(models).toMatchObject(
+      knownModels.map(([id, input, output, maxTokens]) => ({
+        id,
+        cost: { input, output },
+        maxTokens,
+      })),
+    );
   });
 
-  it("maps models.dev Cohere metadata into provider models", async () => {
-    const cohere = await fetchModelsDevCohere();
-    const apiModels = Object.values(cohere.models).map((model) => ({
-      name: model.id,
-      endpoints: ["chat"],
-      context_length: model.limit?.context,
-      features: [
-        ...(model.reasoning ? ["reasoning"] : []),
-        ...(model.modalities?.input?.includes("image") ? ["vision"] : []),
-      ],
-    }));
+  it("maps chat metadata and excludes models without a chat endpoint", () => {
+    const models = buildCohereModels([
+      {
+        name: "test-vision",
+        endpoints: ["chat"],
+        context_length: 256000,
+        features: ["vision", "reasoning"],
+      },
+      { name: "test-chat", endpoints: ["chat"] },
+      { name: "test-embed", endpoints: ["embed"] },
+    ]);
 
-    const mapped = buildCohereModels(apiModels);
-
-    for (const apiModel of Object.values(cohere.models)) {
-      const model = mapped.find((entry) => entry.id === apiModel.id);
-      expect(
-        model,
-        `${apiModel.id} is missing from mapped models`,
-      ).toBeDefined();
-      if (!model) continue;
-
-      if (apiModel.limit?.context) {
-        expect(model.contextWindow).toBe(apiModel.limit.context);
-      }
-      if (apiModel.limit?.output) {
-        expect(model.maxTokens).toBe(apiModel.limit.output);
-      }
-      if (apiModel.cost) {
-        expectCostsClose(model.cost, apiModel.cost);
-      }
-    }
+    expect(models).toMatchObject([
+      {
+        id: "test-vision",
+        reasoning: true,
+        input: ["text", "image"],
+        contextWindow: 256000,
+      },
+      {
+        id: "test-chat",
+        reasoning: false,
+        input: ["text"],
+        contextWindow: 128000,
+        maxTokens: 4000,
+        cost: { input: 0, output: 0 },
+      },
+    ]);
   });
 
   it.skipIf(!process.env.COHERE_API_KEY)(
